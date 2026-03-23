@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AfyaQueue Clinic System{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    
+    <!-- Cyberpunk Theme CSS -->
+    <link rel="stylesheet" href="{% static 'css/cyberpunk-theme.css' %}">
+    
+    <!-- Navbar CSS -->
+    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+    
+    <style>
+        /* Custom overrides for better readability */
+        .table tbody tr td:nth-child(2) {
+            color: black !important;
+            font-weight: bold;
+        }
+        footer .text-muted {
+            color: #e0e6ff !important; /* Light cyan color for visibility */
+        }
+        /* Make form input placeholders more visible */
+        input::placeholder,
+        textarea::placeholder {
+            color: #a0aac5 !important; /* Secondary text color for better visibility */
+            opacity: 0.8 !important;
+        }
+        /* Ensure input text is visible */
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="date"],
+        input[type="number"],
+        textarea,
+        select {
+            color: #e0e6ff !important; /* Primary text color */
+        }
+        /* Make medical complaint text black */
+        textarea[name="problem"],
+        #id_problem {
+            color: black !important;
+        }
+        /* Make status and problem description more visible */
+        .text-cyan, .text-pink, .text-secondary {
+            color: #00d4ff !important; /* Bright cyan for better visibility */
+        }
+        .table tbody tr td {
+            color: #e0e6ff !important; /* Ensure all table cell text is visible */
+        }
+        .table tbody tr:hover td {
+            color: #00ffff !important; /* Brighter on hover */
+        }
+        /* Ensure footer stays at bottom */
+        body {
+            min-height: 100vh !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        .container.mt-5.mb-5 {
+            flex: 1 !important;
+        }
+        footer {
+            margin-top: auto !important;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav>
+        <div class="navbar-container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-hospital"></i> AfyaQueue
+            </a>
+            <ul class="navbar-menu">
+                <li class="navbar-item">
+                    <a class="navbar-link" href="/">Home</a>
+                </li>
+                <li class="navbar-item">
+                    <a class="navbar-link" href="/register">Register Patient</a>
+                </li>
+                <li class="navbar-item">
+                    <a class="navbar-link" href="/queue">View Queue</a>
+                </li>
+                {% if user.is_authenticated and user.staff_profile %}
+                <li class="navbar-item">
+                    <a class="navbar-link" href="{% url 'staff_dashboard' %}">Dashboard</a>
+                </li>
+                <li class="navbar-item">
+                    <a class="navbar-link" href="{% url 'staff_logout' %}">Logout</a>
+                </li>
+                {% else %}
+                <li class="navbar-actions">
+                    <a class="navbar-btn primary" href="{% url 'staff_login' %}">Staff Login</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-5 mb-5">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 mt-5">
+        <div class="container">
+            <p class="text-muted mb-0">&copy; 2026 AfyaQueue. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

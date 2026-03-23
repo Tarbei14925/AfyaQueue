@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="form-container">
+    <h1><i class="bi bi-clipboard-check"></i> Patient Registration</h1>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-circle"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'register' %}" novalidate>
+        {% csrf_token %}
+
+        <div>
+            <label for="{{ form.name.id_for_label }}">Full Name <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}
+                <div class="text-pink">{{ form.name.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.phone.id_for_label }}">Phone Number <span class="text-danger">*</span></label>
+            {{ form.phone }}
+            {% if form.phone.errors %}
+                <div class="text-pink">{{ form.phone.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.email.id_for_label }}">Email (Optional)</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+                <div class="text-pink">{{ form.email.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.age.id_for_label }}">Age (Optional)</label>
+            {{ form.age }}
+            {% if form.age.errors %}
+                <div class="text-pink">{{ form.age.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div>
+            <label for="{{ form.problem.id_for_label }}">Medical Problem/Complaint <span class="text-danger">*</span></label>
+            {{ form.problem }}
+            {% if form.problem.errors %}
+                <div class="text-pink">{{ form.problem.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <div>
+            {{ form.is_emergency }}
+            <label for="{{ form.is_emergency.id_for_label }}">
+                This is an emergency case
+            </label>
+            {% if form.is_emergency.errors %}
+                <div class="text-pink">{{ form.is_emergency.errors.0 }}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-check-circle"></i> Join Queue
+        </button>
+    </form>
+</div>
+
+{% endblock %}

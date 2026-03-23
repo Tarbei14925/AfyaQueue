@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container">
+    <h1><i class="bi bi-speedometer2"></i> Staff Dashboard</h1>
+    <p class="text-secondary">Welcome, {{ user.get_full_name|default:user.username }}! ({{ staff.role }})</p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Stats Grid -->
+    <div class="cards-container">
+        <div class="user-card">
+            <div class="card-body text-center">
+                <div class="card-field">
+                    <div class="card-field-value text-cyan">{{ waiting_patients.count }}</div>
+                    <div class="card-field-label">Patients Waiting</div>
+                </div>
+            </div>
+        </div>
+        <div class="user-card">
+            <div class="card-body text-center">
+                <div class="card-field">
+                    <div class="card-field-value text-cyan">{{ patients_served }}</div>
+                    <div class="card-field-label">Patients Served Today</div>
+                </div>
+            </div>
+        </div>
+        <div class="user-card">
+            <div class="card-body text-center">
+                <div class="card-field">
+                    <div class="card-field-value text-cyan">{{ staff.department|default:"N/A" }}</div>
+                    <div class="card-field-label">Department</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Queue Management -->
+    <div class="user-card">
+        <div class="card-body">
+            <h3><i class="bi bi-hourglass-split"></i> Queue Management</h3>
+            {% if waiting_patients %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Patient Name</th>
+                                <th>Phone</th>
+                                <th>Problem</th>
+                                <th>Wait Time (min)</th>
+                                <th>Priority</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for patient in waiting_patients %}
+                            <tr>
+                                <td><strong class="text-cyan">{{ patient.ticket_number }}</strong></td>
+                                <td>{{ patient.name }}</td>
+                                <td>{{ patient.phone }}</td>
+                                <td>{{ patient.problem|truncatewords:5 }}</td>
+                                <td>{{ patient.get_wait_time }}</td>
+                                <td>
+                                    {% if patient.is_emergency %}
+                                        <span class="text-pink">Emergency</span>
+                                    {% elif patient.priority > 0 %}
+                                        <span class="text-secondary">Priority</span>
+                                    {% else %}
+                                        <span class="text-cyan">Normal</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-success call-next-btn" data-patient-id="{{ patient.id }}" onclick="callNextPatient(this)">
+                                        <i class="bi bi-play-fill"></i> Call
+                                    </button>
+                                    <a href="{% url 'complete_patient' patient.id %}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-check-circle"></i> Complete
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-secondary">
+                    <i class="bi bi-info-circle"></i> No patients waiting. Great job!
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="user-card">
+        <div class="card-body">
+            <h3><i class="bi bi-lightning"></i> Quick Actions</h3>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="{% url 'queue' %}" class="btn btn-primary">
+                    <i class="bi bi-list"></i> View Full Queue
+                </a>
+                <a href="{% url 'register' %}" class="btn btn-success">
+                    <i class="bi bi-person-plus"></i> Register Patient
+                </a>
+                <a href="{% url 'staff_logout' %}" class="btn btn-danger">
+                    <i class="bi bi-box-arrow-left"></i> Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sound Settings -->
+    <div class="user-card">
+        <div class="card-body">
+            <h3><i class="bi bi-volume-up"></i> Audio Settings</h3>
+            <div>
+                <input type="checkbox" id="audioToggle" checked>
+                <label for="audioToggle">
+                    Enable audio announcement when calling patients
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Audio element -->
+<audio id="callSound" style="display: none;">
+    <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAA==" type="audio/wav">
+</audio>
+
+<script>
+    let audioEnabled = true;
+
+    // Toggle audio
+    document.getElementById('audioToggle').addEventListener('change', function(e) {
+        audioEnabled = e.target.checked;
+        localStorage.setItem('audioEnabled', audioEnabled);
+    });
+
+    // Load audio preference
+    audioEnabled = localStorage.getItem('audioEnabled') !== 'false';
+    document.getElementById('audioToggle').checked = audioEnabled;
+
+    function callNextPatient(button) {
+        button.disabled = true;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="bi bi-hourglass"></i> Calling...';
+
+        fetch('/next-with-audio/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                showNotification(`Called: ${data.ticket_number} - ${data.patient_name}`, 'success');
+                
+                // Announce via text-to-speech
+                if (audioEnabled) {
+                    const ticketNum = data.ticket_number.replace('TKT-2026-', '');
+                    const utterance = new SpeechSynthesisUtterance(
+                        `Ticket ${ticketNum}, ${data.patient_name}, please proceed to the service area`
+                    );
+                    utterance.rate = 0.85;
+                    utterance.pitch = 1;
+                    speechSynthesis.speak(utterance);
+                    
+                    // Play notification sound
+                    document.getElementById('callSound').play().catch(e => console.log('Audio play failed:', e));
+                }
+                
+                // Reload page after a short delay
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            } else {
+                showNotification(data.message || 'No patients waiting', 'warning');
+                button.disabled = false;
+                button.innerHTML = originalText;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Error calling patient', 'danger');
+            button.disabled = false;
+            button.innerHTML = originalText;
+        });
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function showNotification(message, type = 'info') {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        alertDiv.style.cssText = 'top: 80px; right: 20px; z-index: 9999; max-width: 400px;';
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+</script>
+
+{% endblock %}

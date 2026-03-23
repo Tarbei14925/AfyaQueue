@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container">
+    <h1>Patient Queue Management</h1>
+    
+    <div class="user-card card-float">
+        <div class="card-body">
+            <div class="text-center">
+                <small class="text-muted">NOW SERVING</small><br>
+                <h1 class="neon-glow">{{ current }}</h1>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Queue #</th>
+                    <th>Patient Name</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr>
+                    <td><strong class="text-cyan">#{{ patient.queue_number }}</strong></td>
+                    <td>{{ patient.name }}</td>
+                    <td>
+                        {% if patient.status == 'Waiting' %}
+                            <span class="text-pink">{{ patient.status }}</span>
+                        {% else %}
+                            <span class="text-cyan">{{ patient.status }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4 text-center">
+        <a href="/next/" class="btn btn-danger">
+            <i class="bi bi-play-circle"></i> Call Next Patient
+        </a>
+    </div>
+</div>
+
+{% endblock %}

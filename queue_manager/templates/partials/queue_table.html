@@ -1,0 +1,40 @@
+<h4 class="text-success">Now Serving: {{ current }}</h4>
+
+<div class="mb-3">
+    <small class="text-muted">Average Wait Time: {{ average_wait_time }} minutes</small>
+</div>
+
+<table class="table table-striped mt-3">
+    <thead>
+        <tr>
+            <th>Ticket</th>
+            <th>Queue</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>M-Pesa Status</th>
+            <th>Wait Time</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for patient in patients %}
+        <tr class="{% if patient.status == 'Served' %}table-secondary{% endif %}">
+            <td>#{{ patient.ticket_number }}</td>
+            <td>{{ patient.queue_number }}</td>
+            <td>{{ patient.name }}</td>
+            <td>{{ patient.department }}</td>
+            <td>
+                <span class="badge {% if patient.status == 'Waiting' %}bg-warning{% else %}bg-success{% endif %}">
+                    {{ patient.status }}
+                </span>
+            </td>
+            <td>
+                <span class="badge {% if patient.mpesa_status == 'Paid' %}bg-success{% elif patient.mpesa_status == 'Failed' %}bg-danger{% else %}bg-secondary{% endif %}">
+                    {{ patient.mpesa_status }}
+                </span>
+            </td>
+            <td>{{ patient.get_wait_time }} min</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

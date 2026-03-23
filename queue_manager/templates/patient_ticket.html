@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container-fluid mt-4 mb-4">
+    <!-- Alert for messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <!-- Main Ticket Section -->
+        <div class="col-lg-8">
+            <div class="card" id="ticket-card">
+                <div class="card-body">
+                    <div class="ticket-header text-center mb-4">
+                        <h1 class="mb-2"><i class="bi bi-ticket-perforated"></i> Your Queue Ticket</h1>
+                        <p class="text-muted">Please keep this ticket with you</p>
+                    </div>
+
+                    <!-- QR Code Section -->
+                    <div class="qr-code-section text-center mb-4 p-4" style="background: #f8f9fa; border-radius: 10px;">
+                        <h4 class="mb-3">Scan This QR Code</h4>
+                        <img src="{{ qr_code }}" alt="QR Code" style="max-width: 300px; height: auto; border: 2px solid var(--hospital-primary); border-radius: 8px; padding: 10px; background: white;">
+                    </div>
+
+                    <!-- Ticket Information -->
+                    <div class="ticket-info mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-box p-3 mb-3" style="background: linear-gradient(135deg, var(--hospital-light) 0%, rgba(0, 170, 102, 0.05) 100%); border-left: 5px solid var(--hospital-accent); border-radius: 8px;">
+                                    <small class="text-muted">Ticket Number</small>
+                                    <h3 class="text-primary">{{ patient.ticket_number }}</h3>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-box p-3 mb-3" style="background: linear-gradient(135deg, var(--hospital-light) 0%, rgba(0, 170, 102, 0.05) 100%); border-left: 5px solid var(--hospital-accent); border-radius: 8px;">
+                                    <small class="text-muted">Queue Position</small>
+                                    <h3 class="text-primary" id="queue-position">{{ queue_position }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-box p-3 mb-3" style="background: linear-gradient(135deg, var(--hospital-light) 0%, rgba(0, 170, 102, 0.05) 100%); border-left: 5px solid var(--hospital-accent); border-radius: 8px;">
+                                    <small class="text-muted">Patients Ahead</small>
+                                    <h3 class="text-warning" id="patients-ahead">{{ patients_ahead }}</h3>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-box p-3 mb-3" style="background: linear-gradient(135deg, var(--hospital-light) 0%, rgba(0, 170, 102, 0.05) 100%); border-left: 5px solid var(--hospital-accent); border-radius: 8px;">
+                                    <small class="text-muted">Status</small>
+                                    <h3 id="patient-status">
+                                        {% if patient.status == 'Waiting' %}
+                                            <span class="badge badge-info">Waiting</span>
+                                        {% elif patient.status == 'Served' %}
+                                            <span class="badge badge-success">Being Served</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">{{ patient.status }}</span>
+                                        {% endif %}
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient Information -->
+                    <div class="patient-info p-3 mb-4" style="background: #f8f9fa; border-radius: 8px; border-left: 5px solid var(--hospital-primary);">
+                        <small class="text-muted">Patient Name</small>
+                        <p class="mb-2"><strong>{{ patient.name }}</strong></p>
+                        <small class="text-muted">Phone</small>
+                        <p class="mb-2"><strong>{{ patient.phone }}</strong></p>
+                        <small class="text-muted">Medical Problem</small>
+                        <p><strong>{{ patient.problem|truncatewords:15 }}</strong></p>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons mb-3">
+                        <button class="btn btn-primary w-100 mb-2" onclick="window.print()">
+                            <i class="bi bi-printer"></i> Print Ticket
+                        </button>
+                        <a href="/" class="btn btn-secondary w-100">
+                            <i class="bi bi-house"></i> Back to Home
+                        </a>
+                    </div>
+
+                    <!-- Auto-refresh notice -->
+                    <div class="alert alert-info" role="alert">
+                        <i class="bi bi-info-circle"></i> 
+                        <small>Your queue position updates automatically every 5 seconds</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Queue Status Panel -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--hospital-primary) 0%, var(--hospital-secondary) 100%); color: white;">
+                    <h5 class="mb-0"><i class="bi bi-hourglass-split"></i> Queue Status</h5>
+                </div>
+                <div class="card-body">
+                    {% if current_patient %}
+                    <div class="mb-4 p-3" style="background: linear-gradient(135deg, var(--hospital-success) 0%, #388e3c 100%); color: white; border-radius: 8px;">
+                        <small>Now Serving:</small>
+                        <h4 class="mb-0">{{ current_patient.ticket_number }}</h4>
+                        <small>{{ current_patient.name }}</small>
+                    </div>
+                    {% else %}
+                    <div class="mb-4 p-3" style="background: linear-gradient(135deg, #999 0%, #666 100%); color: white; border-radius: 8px;">
+                        <small>Now Serving:</small>
+                        <h4 class="mb-0">--:--</h4>
+                        <small>Waiting for next patient</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="stats mb-3">
+                        <div class="stat-item p-2 mb-2" style="background: #f8f9fa; border-radius: 6px;">
+                            <small class="text-muted">Patients Waiting</small>
+                            <p class="mb-0"><strong class="h5" id="total-waiting">{{ total_waiting }}</strong></p>
+                        </div>
+                        <div class="stat-item p-2" style="background: #f8f9fa; border-radius: 6px;">
+                            <small class="text-muted">Estimated Wait Time</small>
+                            <p class="mb-0"><strong class="h5" id="estimated-wait">{{ patients_ahead|add:"5" }} min</strong></p>
+                        </div>
+                    </div>
+
+                    <!-- Tips -->
+                    <div class="alert alert-light" role="alert">
+                        <h6><i class="bi bi-lightbulb"></i> Tips:</h6>
+                        <ul class="mb-0" style="font-size: 0.9rem;">
+                            <li>Listen for your ticket to be called</li>
+                            <li>Keep this ticket visible</li>
+                            <li>Proceed to the service area when called</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sound Notification -->
+            <div class="card mt-3">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--hospital-accent) 0%, #00897b 100%); color: white;">
+                    <h5 class="mb-0"><i class="bi bi-volume-up"></i> Sound Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="soundToggle" checked>
+                        <label class="form-check-label" for="soundToggle">
+                            Enable sound notifications
+                        </label>
+                    </div>
+                    <small class="text-muted">You'll hear an alert when your ticket is called</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Audio element for notifications -->
+<audio id="notificationSound" style="display: none;">
+    <source src="data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQIAAAAAAA==" type="audio/wav">
+</audio>
+
+<!-- Print Styles -->
+<style media="print">
+    @media print {
+        body {
+            background: white;
+        }
+        .container-fluid {
+            margin: 0;
+            padding: 0;
+        }
+        .col-lg-4 {
+            display: none !important;
+        }
+        .col-lg-8 {
+            max-width: 100% !important;
+            flex: 0 0 100% !important;
+        }
+        .action-buttons {
+            display: none;
+        }
+        .alert {
+            display: none;
+        }
+        .card {
+            border: 2px solid #000;
+            page-break-inside: avoid;
+        }
+        .ticket-header {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .qr-code-section {
+            page-break-inside: avoid;
+        }
+        #ticket-card {
+            margin: 20px 0;
+        }
+    }
+</style>
+
+<script>
+    const patientId = '{{ patient.id }}';
+    const ticketNumber = '{{ patient.ticket_number }}';
+    let soundEnabled = true;
+
+    // Toggle sound
+    document.getElementById('soundToggle').addEventListener('change', function(e) {
+        soundEnabled = e.target.checked;
+        localStorage.setItem('soundEnabled', soundEnabled);
+    });
+
+    // Load sound preference
+    soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+    document.getElementById('soundToggle').checked = soundEnabled;
+
+    // Function to speak ticket number
+    function speakTicketNumber(ticketNum) {
+        if (!soundEnabled) return;
+        
+        const utterance = new SpeechSynthesisUtterance(`Ticket ${ticketNum.replace('TKT-', '').replace('-', ' ')}, please proceed to the service area`);
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        speechSynthesis.speak(utterance);
+        
+        // Play notification sound
+        const audio = document.getElementById('notificationSound');
+        audio.play().catch(e => console.log('Audio play failed:', e));
+    }
+
+    // Real-time queue status update
+    function updateQueueStatus() {
+        fetch(`/api/queue-status/${patientId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.log('Error fetching status:', data.error);
+                    return;
+                }
+
+                // Update queue position
+                if (data.queue_position !== undefined) {
+                    document.getElementById('queue-position').textContent = data.queue_position;
+                }
+
+                // Update patients ahead
+                if (data.patients_ahead !== undefined) {
+                    document.getElementById('patients-ahead').textContent = data.patients_ahead;
+                    const estimatedWait = Math.max(data.patients_ahead * 5, 0);
+                    document.getElementById('estimated-wait').textContent = estimatedWait + ' min';
+                }
+
+                // Update total waiting
+                if (data.total_waiting !== undefined) {
+                    document.getElementById('total-waiting').textContent = data.total_waiting;
+                }
+
+                // Update patient status
+                if (data.status) {
+                    const statusElement = document.getElementById('patient-status');
+                    if (data.status === 'Waiting') {
+                        statusElement.innerHTML = '<span class="badge badge-info">Waiting</span>';
+                    } else if (data.status === 'Served') {
+                        statusElement.innerHTML = '<span class="badge badge-success">Being Served</span>';
+                        // Announce ticket if status changed to Served
+                        speakTicketNumber(ticketNumber);
+                    } else if (data.status === 'Completed') {
+                        statusElement.innerHTML = '<span class="badge badge-secondary">Completed</span>';
+                        setTimeout(() => {
+                            window.location.href = '/';
+                        }, 3000);
+                    } else {
+                        statusElement.innerHTML = `<span class="badge badge-secondary">${data.status}</span>`;
+                    }
+                }
+
+                // Update current patient being served
+                if (data.current_patient_ticket) {
+                    console.log('Current patient:', data.current_patient_ticket);
+                }
+            })
+            .catch(error => console.log('Error updating status:', error));
+    }
+
+    // Update queue status every 5 seconds
+    updateQueueStatus();
+    setInterval(updateQueueStatus, 5000);
+
+    // Prevent page refresh on accidental close
+    window.addEventListener('beforeunload', function(e) {
+        const confirmationMessage = 'If you leave, you may lose your queue position. Are you sure?';
+        e.returnValue = confirmationMessage;
+        return confirmationMessage;
+    });
+</script>
+
+{% endblock %}
